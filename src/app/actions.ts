@@ -276,6 +276,48 @@ export async function deletePhotoRecord(crew: string, photo: string): Promise<Ac
   return rpc(await createClient(), "delete_drink_photo", { p_photo: photo }, crew, "Photo removed");
 }
 
+/* ---------- comments ---------- */
+
+export async function addComment(_: ActionState, fd: FormData): Promise<ActionState> {
+  const crew = str(fd, "crew");
+  const betId = str(fd, "bet") || null;
+  const groupId = str(fd, "group") || null;
+  const body = str(fd, "body");
+  if (!body) return { error: "Write something first." };
+  if (body.length > 500) return { error: "Keep comments under 500 characters." };
+  const supabase = await createClient();
+  return rpc(supabase, "add_bet_comment", { p_bet: betId, p_group: groupId, p_body: body }, crew, "Posted", async () => {
+    const c = await crewNames(supabase, crew);
+    // Ping everyone in the bet plus anyone who already joined the conversation (never yourself).
+    const { data: earlier } = await supabase.from("bet_comments").select("author")
+      .eq(betId ? "bet_id" : "group_bet_id", (betId ?? groupId)!);
+    const to = new Set((earlier ?? []).map((r) => (r as { author: string }).author));
+    let title: string;
+    if (betId) {
+      const b = await getBet(supabase, betId);
+      if (!b) return;
+      to.add(b.proposer);
+      if (b.opponent) to.add(b.opponent);
+      title = clip(b.wager, 60);
+    } else {
+      const g = await getGroup(supabase, groupId!);
+      if (!g) return;
+      to.add(g.creator);
+      g.players.forEach((p) => to.add(p.user_id));
+      title = clip(g.title, 60);
+    }
+    to.delete(c.me);
+    await send(supabase, crew, [...to], {
+      title: `${c.meName} on “${title}”`, body: clip(body, 140), url: `/c/${crew}/bets`, tag: `comments-${betId ?? groupId}`,
+    });
+  });
+}
+
+export async function deleteComment(_: ActionState, fd: FormData) {
+  const crew = str(fd, "crew");
+  return rpc(await createClient(), "delete_bet_comment", { p_comment: str(fd, "comment") }, crew, "Deleted");
+}
+
 /* ---------- notifications ---------- */
 
 export async function savePushSubscription(endpoint: string, p256dh: string, auth: string): Promise<ActionState> {

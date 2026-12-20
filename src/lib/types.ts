@@ -90,4 +90,14 @@ export type DrinkPhoto = {
   url: string | null;
 };
 
+export type BetComment = {
+  id: string;
+  crew_id: string;
+  bet_id: string | null;
+  group_bet_id: string | null;
+  author: string;
+  body: string;
+  created_at: string;
+};
+
 export type ActionState = { error?: string; ok?: string } | null;

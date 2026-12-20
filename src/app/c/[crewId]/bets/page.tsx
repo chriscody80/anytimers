@@ -4,17 +4,21 @@ import { Sides } from "@/components/shell";
 import { GroupBetCard } from "@/components/group-bet";
 import { GroupBetForm, NewBetSwitch } from "@/components/group-forms";
 import { ReportResult } from "@/components/report-result";
+import { CommentThread } from "@/components/comments";
 import { getCrewData } from "@/lib/data";
-import { ago, loserOf, nameOf, otherParty, outcomeText, sideOf } from "@/lib/tab";
+import { ago, loserOf, nameOf, otherParty, outcomeText, sideOf, threadFor } from "@/lib/tab";
 import type { Bet } from "@/lib/types";
 
 export default async function BetsPage({ params }: { params: Promise<{ crewId: string }> }) {
   const { crewId } = await params;
-  const { me, crew, members, bets, groups } = await getCrewData(crewId);
+  const { me, crew, members, bets, groups, comments } = await getCrewData(crewId);
   const n = (id: string | null) => nameOf(members, id);
   const f = { crew: crew.id };
   const others = members.filter((m) => m.id !== me);
   const isAdmin = members.find((m) => m.id === me)?.role === "admin";
+  const thread = (b: Bet) => (
+    <CommentThread crew={crew.id} bet={b.id} items={threadFor(comments, members, { bet: b.id })} me={me} isAdmin={isAdmin} />
+  );
   const adminDelete = (b: Bet) =>
     isAdmin ? (
       <div className="actions admin-row">
@@ -123,6 +127,7 @@ export default async function BetsPage({ params }: { params: Promise<{ crewId: s
                     <ActBtn action={respondBet} fields={{ ...f, bet: b.id, accept: "0" }} variant="text" confirm="Tap again to withdraw">Withdraw</ActBtn>
                   </div>
                 )}
+                {thread(b)}
                 {adminDelete(b)}
               </div>
             ))}
@@ -134,7 +139,7 @@ export default async function BetsPage({ params }: { params: Promise<{ crewId: s
         <div className="section">
           <div className="section-head"><h2>Group bets</h2><span className="count">{activeGroups.length}</span></div>
           <div className="panel list">
-            {activeGroups.map((g) => <GroupBetCard key={g.id} g={g} me={me} members={members} isAdmin={isAdmin} />)}
+            {activeGroups.map((g) => <GroupBetCard key={g.id} g={g} me={me} members={members} isAdmin={isAdmin} comments={comments} />)}
           </div>
         </div>
       )}
@@ -181,6 +186,7 @@ export default async function BetsPage({ params }: { params: Promise<{ crewId: s
                     <ActBtn action={confirmResult} fields={{ ...f, bet: b.id, agree: "0" }} variant="ghost">Take it back</ActBtn>
                   </div>
                 )}
+                {thread(b)}
                 {adminDelete(b)}
               </div>
             );
@@ -193,7 +199,7 @@ export default async function BetsPage({ params }: { params: Promise<{ crewId: s
         <div className="panel list">
           {finished.length === 0 && <div className="empty">Settled bets and how they were decided land here.</div>}
           {finished.map((item) => {
-            if (item.kind === "group") return <GroupBetCard key={item.g.id} g={item.g} me={me} members={members} isAdmin={isAdmin} />;
+            if (item.kind === "group") return <GroupBetCard key={item.g.id} g={item.g} me={me} members={members} isAdmin={isAdmin} comments={comments} />;
             const b = item.b;
             let pill, line;
             if (b.status === "settled") {
@@ -210,6 +216,7 @@ export default async function BetsPage({ params }: { params: Promise<{ crewId: s
                 {sides(b)}
                 {b.settlement_note && <div className="sub wager">Settled: {b.settlement_note}</div>}
                 <div className="sub">{line} · {ago(b.settled_at)}</div>
+                {thread(b)}
                 {adminDelete(b)}
               </div>
             );

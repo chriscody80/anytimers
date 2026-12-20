@@ -1,4 +1,11 @@
-import type { Anytimer, Bet, GroupBet, Member } from "./types";
+import type { Anytimer, Bet, BetComment, GroupBet, Member } from "./types";
+
+/** The comments on one bet (1-on-1 or group), oldest first, with author names filled in. */
+export function threadFor(comments: BetComment[], members: Member[], src: { bet?: string; group?: string }) {
+  return comments
+    .filter((c) => (src.bet ? c.bet_id === src.bet : c.group_bet_id === src.group))
+    .map((c) => ({ id: c.id, author: c.author, name: nameOf(members, c.author), body: c.body, at: c.created_at }));
+}
 
 export function nameOf(members: Member[], id: string | null | undefined) {
   return members.find((m) => m.id === id)?.name || "Someone";

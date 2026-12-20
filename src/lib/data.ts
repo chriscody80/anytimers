@@ -2,7 +2,7 @@ import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 import { supabaseConfigured } from "./supabase/env";
-import type { Anytimer, Bet, Crew, DrinkPhoto, GroupBet, GroupPlayer, Member } from "./types";
+import type { Anytimer, Bet, BetComment, Crew, DrinkPhoto, GroupBet, GroupPlayer, Member } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,7 +33,7 @@ export const getCrewData = cache(async function getCrewData(crewId: string) {
   if (!UUID.test(crewId)) notFound();
   const { supabase, user, profile } = await requireUser(`/c/${crewId}`);
 
-  const [crewRes, memberRes, betRes, timerRes, photoRes, groupRes, playerRes] = await Promise.all([
+  const [crewRes, memberRes, betRes, timerRes, photoRes, groupRes, playerRes, commentRes] = await Promise.all([
     supabase.from("crews").select("id, name, invite_code, rules, created_by").eq("id", crewId).maybeSingle(),
     supabase.from("crew_members").select("user_id, role, profiles(display_name)").eq("crew_id", crewId),
     supabase.from("bets").select("*").eq("crew_id", crewId).order("created_at", { ascending: false }).limit(500),
@@ -41,6 +41,8 @@ export const getCrewData = cache(async function getCrewData(crewId: string) {
     supabase.from("drink_photos").select("*").eq("crew_id", crewId).order("created_at", { ascending: false }).limit(300),
     supabase.from("group_bets").select("*").eq("crew_id", crewId).order("created_at", { ascending: false }).limit(200),
     supabase.from("group_bet_players").select("group_bet_id, user_id, pick, is_loser, joined_at").eq("crew_id", crewId).limit(3000),
+    // Missing table = the 0009 SQL hasn't been run yet; comments just don't show.
+    supabase.from("bet_comments").select("*").eq("crew_id", crewId).order("created_at", { ascending: true }).limit(3000),
   ]);
 
   if (!crewRes.data) notFound();
@@ -77,5 +79,6 @@ export const getCrewData = cache(async function getCrewData(crewId: string) {
     timers: (timerRes.data ?? []) as Anytimer[],
     photos,
     groups,
+    comments: (commentRes.data ?? []) as BetComment[],
   };
 });

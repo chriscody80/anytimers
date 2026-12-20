@@ -10,7 +10,7 @@ import { ago, feed, groupClaimText, groupPairs, groupsToJoin, nameOf, needsYou, 
 
 export default async function TabPage({ params }: { params: Promise<{ crewId: string }> }) {
   const { crewId } = await params;
-  const { me, crew, members, bets, timers, photos, groups } = await getCrewData(crewId);
+  const { me, crew, members, bets, timers, photos, groups, comments } = await getCrewData(crewId);
   const n = (id: string | null) => nameOf(members, id);
   const inbox = needsYou(me, bets, timers, groups);
   const grabs = upForGrabs(me, bets);
@@ -85,7 +85,7 @@ export default async function TabPage({ params }: { params: Promise<{ crewId: st
         <div className="section">
           <div className="section-head"><h2>Up for grabs</h2><span className="count">{grabs.length + joinable.length}</span></div>
           <div className="panel list">
-            {joinable.map((g) => <GroupBetCard key={g.id} g={g} me={me} members={members} isAdmin={isAdmin} />)}
+            {joinable.map((g) => <GroupBetCard key={g.id} g={g} me={me} members={members} isAdmin={isAdmin} comments={comments} />)}
             {grabs.map((b) => (
               <div className="row" key={b.id}>
                 <div className="row-main"><div className="who">{n(b.proposer)} wants a taker</div><span className="pill grab">{b.stakes} × 12 oz</span></div>

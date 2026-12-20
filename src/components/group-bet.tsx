@@ -1,8 +1,9 @@
 import {
   confirmGroupResult, deleteGroupBet, joinGroupBet, leaveGroupBet, lockGroupBet, voidGroupBet,
 } from "@/app/actions";
-import { ago, groupClaimText, nameOf } from "@/lib/tab";
-import type { GroupBet, Member } from "@/lib/types";
+import { ago, groupClaimText, nameOf, threadFor } from "@/lib/tab";
+import type { BetComment, GroupBet, Member } from "@/lib/types";
+import { CommentThread } from "./comments";
 import { ActBtn } from "./forms";
 import { ReportGroupResult } from "./group-forms";
 
@@ -15,9 +16,11 @@ const STATUS: Record<GroupBet["status"], { label: string; cls: string }> = {
 };
 
 export function GroupBetCard({
-  g, me, members, isAdmin,
+  g, me, members, isAdmin, comments,
 }: {
   g: GroupBet; me: string; members: Member[]; isAdmin: boolean;
+  /** The crew's comments; when given, the bet's thread shows under the card. */
+  comments?: BetComment[];
 }) {
   const n = (id: string | null) => (id === me ? "You" : nameOf(members, id));
   const f = { crew: g.crew_id, group: g.id };
@@ -123,6 +126,9 @@ export function GroupBetCard({
           <ActBtn action={voidGroupBet} fields={f} variant="text" confirm="Tap again to call it off">Call off</ActBtn>
         )}
       </div>
+      {comments && (
+        <CommentThread crew={g.crew_id} group={g.id} items={threadFor(comments, members, { group: g.id })} me={me} isAdmin={isAdmin} />
+      )}
       {isAdmin && (
         <div className="actions admin-row">
           <ActBtn action={deleteGroupBet} fields={f} variant="text"
